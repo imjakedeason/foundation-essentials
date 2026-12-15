@@ -45,7 +45,6 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.util.Prediction;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.effect.MobEffect;
@@ -626,7 +625,7 @@ public class FoundationEssentials implements ModInitializer {
         for (ServerPlayer target : targets) {
             for (int left = total; left > 0; ) {
                 int count = Math.min(left, sample.getMaxStackSize());
-                target.getInventory().placeItemBackInInventory(sample.copyWithCount(count), Prediction.SERVER_ONLY);
+                target.getInventory().placeItemBackInInventory(sample.copyWithCount(count));
                 left -= count;
             }
         }
@@ -643,7 +642,7 @@ public class FoundationEssentials implements ModInitializer {
             int count = Math.min(left, sample.getMaxStackSize());
             ItemStack stack = sample.copyWithCount(count);
             // Adds to the inventory, or drops it if the inventory is full.
-            player.getInventory().placeItemBackInInventory(stack, Prediction.SERVER_ONLY);
+            player.getInventory().placeItemBackInInventory(stack);
             left -= count;
         }
         reply(context, "Gave " + amount + " x " + sample.getHoverName().getString());
@@ -660,7 +659,7 @@ public class FoundationEssentials implements ModInitializer {
         stack.set(DataComponents.POTION_CONTENTS,
                 contents.withEffectAdded(new MobEffectInstance(effect, seconds * 20, level - 1)));
         if (!editable) {
-            player.getInventory().placeItemBackInInventory(stack, Prediction.SERVER_ONLY);
+            player.getInventory().placeItemBackInInventory(stack);
         }
         reply(context, editable ? "Effect added to the held item." : "Potion created.");
     }
