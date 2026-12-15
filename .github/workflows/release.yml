@@ -1,0 +1,91 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build release artifact
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: microsoft
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '9.8.2'
+
+      - name: Build
+        run: gradle clean build
+
+      - name: Upload release JAR
+        uses: actions/upload-artifact@v7
+        with:
+          name: foundation-essentials-release
+          path: |
+            build/libs/*.jar
+            !build/libs/*-dev.jar
+            !build/libs/*-sources.jar
+            !build/libs/*-javadoc.jar
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish to GitHub and Modrinth
+    needs: build
+    runs-on: ubuntu-24.04
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: microsoft
+
+      - name: Download release JAR
+        uses: actions/download-artifact@v7
+        with:
+          name: foundation-essentials-release
+          path: build/libs
+
+      - name: Publish release
+        uses: Kira-NT/mc-publish@v3
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+
+          # Set the Modrinth project ID in the repository variable MODRINTH_PROJECT_ID.
+          modrinth-id: ${{ vars.MODRINTH_PROJECT_ID }}
+
+          files: build/libs/*.jar
+          name: Foundation: Essentials ${{ github.ref_name }}
+          version: ${{ github.ref_name }}
+          version-type: release
+          changelog-file: CHANGELOG.md
+
+          loaders: |
+            fabric
+          game-versions: |
+            26.3
+          java: |
+            25
+
+          github-draft: true
+          github-prerelease: false
