@@ -22,7 +22,6 @@ import java.util.UUID;
 import java.util.stream.Stream;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -38,7 +37,6 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.item.ItemArgument;
 import net.minecraft.commands.arguments.item.ItemInput;
 import net.minecraft.commands.arguments.EntityArgument;
-import net.minecraft.commands.arguments.ResourceArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
@@ -71,11 +69,17 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
-import com.mojang.brigadier.suggestion.SuggestionProvider;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import java.util.concurrent.CompletableFuture;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.advancements.predicates.MinMaxBounds;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
+import net.fabricmc.fabric.api.permission.v1.PermissionPredicates;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -255,28 +259,28 @@ public class FoundationEssentials implements ModInitializer {
 
         dispatcher.register(literal("sethome")
                 .executes(context -> run(context, (player, c) -> setHome(player, c, "home")))
-                .then(argument("name", StringArgumentType.word())
+                .then(argument("name", StringArgument.word())
                         .executes(context -> run(context, (player, c) ->
-                                setHome(player, c, StringArgumentType.getString(c, "name"))))));
+                                setHome(player, c, StringArgument.getString(c, "name"))))));
         dispatcher.register(literal("home")
                 .executes(context -> run(context, this::defaultHome))
-                .then(argument("name", StringArgumentType.word()).suggests(homeNames())
+                .then(argument("name", StringArgument.word()).suggests(homeNames())
                         .executes(context -> run(context, (player, c) ->
-                                goHome(player, c, StringArgumentType.getString(c, "name"))))));
+                                goHome(player, c, StringArgument.getString(c, "name"))))));
         dispatcher.register(literal("delhome")
-                .then(argument("name", StringArgumentType.word()).suggests(homeNames())
+                .then(argument("name", StringArgument.word()).suggests(homeNames())
                         .executes(context -> run(context, (player, c) ->
-                                deleteHome(player, c, StringArgumentType.getString(c, "name"))))));
+                                deleteHome(player, c, StringArgument.getString(c, "name"))))));
 
         // Our own /give: no "minecraft:" and a full stack by default.
         remove(dispatcher.getRoot(), "give");
         dispatcher.register(literal("give")
                 .then(argument("targets", EntityArgument.players())
-                        .then(argument("item", ItemArgument.item(registryAccess))
+                        .then(argument("item", ItemArgument.item())
                                 .executes(context -> giveCommand(context, -1))
-                                .then(argument("count", IntegerArgumentType.integer(1, 100_000))
+                                .then(argument("count", number(1, 100_000))
                                         .executes(context -> giveCommand(context,
-                                                IntegerArgumentType.getInteger(context, "count")))))));
+                                                context.getArgument("count", Integer.class)))))));
 
         // Vanilla commands, made usable with cheats off. Their syntax is unchanged.
         for (String name : new String[] {"effect", "time", "weather", "item"}) {
@@ -285,14 +289,15 @@ public class FoundationEssentials implements ModInitializer {
 
         // Added next to vanilla "/item replace" and "/item modify".
         dispatcher.register(literal("item")
-                .then(argument("item", ItemArgument.item(registryAccess))
+                .then(argument("item", ItemArgument.item())
                         .executes(context -> run(context, (player, c) -> give(player, c, 1)))
                         .then(argument("amount", number(1, 2304))
                                 .executes(context -> run(context, (player, c) ->
                                         give(player, c, c.getArgument("amount", Integer.class)))))));
 
         dispatcher.register(literal("potion")
-                .then(argument("effect", ResourceArgument.resource(registryAccess, Registries.MOB_EFFECT))
+                .then(argument("effect", StringArgument.word())
+                        .suggests(shortNames(Registries.MOB_EFFECT))
                         .executes(context -> run(context, (player, c) -> potion(player, c, 60, 1)))
                         .then(argument("seconds", number(1, 1_000_000))
                                 .executes(context -> run(context, (player, c) ->
@@ -303,7 +308,8 @@ public class FoundationEssentials implements ModInitializer {
                                                 c.getArgument("level", Integer.class))))))));
 
         dispatcher.register(literal("spawner")
-                .then(argument("mob", ResourceArgument.resource(registryAccess, Registries.ENTITY_TYPE))
+                .then(argument("mob", StringArgument.word())
+                        .suggests(shortNames(Registries.ENTITY_TYPE))
                         .executes(context -> run(context, this::spawner))));
 
         dispatcher.register(literal("speed")
@@ -336,9 +342,7 @@ public class FoundationEssentials implements ModInitializer {
         remove(dispatcher.getRoot(), "enchant");
         dispatcher.register(literal("enchant")
                 .executes(context -> run(context, this::listEnchantments))
-                .then(argument("enchantment", StringArgumentType.greedyString())
-                        .suggests(enchantmentNames())
-                        .executes(context -> run(context, this::enchant))));
+                .then(enchantWords()));
 
         // Suggest "haste" rather than "minecraft:haste". Both can still be typed.
         for (String name : new String[] {"effect", "item", "give", "enchant", "potion", "spawner"}) {
@@ -359,8 +363,44 @@ public class FoundationEssentials implements ModInitializer {
         return 1;
     }
 
-    private static IntegerArgumentType number(int min, int max) {
-        return IntegerArgumentType.integer(min, max);
+    private static IntegerArgument number(int min, int max) {
+        return new IntegerArgument(MinMaxBounds.Bounds.between(min, max));
+    }
+
+    /** /enchant takes up to five words: a name (which may contain spaces) and an optional level. */
+    private ArgumentBuilder<CommandSourceStack, ?> enchantWords() {
+        RequiredArgumentBuilder<CommandSourceStack, ?> chain = null;
+        for (int i = 5; i >= 1; i--) {
+            RequiredArgumentBuilder<CommandSourceStack, ?> node = argument("w" + i, StringArgument.word())
+                    .executes(context -> run(context, this::enchant));
+            if (i == 1) {
+                node.suggests(enchantmentNames());
+            }
+            if (chain != null) {
+                node.then(chain);
+            }
+            chain = node;
+        }
+        return chain;
+    }
+
+    /** Finds a registry entry by its short name, e.g. "haste" or "zombie". */
+    private static <T> Holder.Reference<T> find(CommandContext<CommandSourceStack> context,
+            ResourceKey<? extends Registry<T>> registry, String typed) {
+        String wanted = simplify(typed);
+        return context.getSource().registryAccess().lookupOrThrow(registry).listElements()
+                .filter(entry -> simplify(shortName(entry.key().identifier())).equals(wanted))
+                .findFirst().orElse(null);
+    }
+
+    private static CompletableFuture<Suggestions> suggest(Iterable<String> names, SuggestionsBuilder builder) {
+        String typed = builder.getRemaining().toLowerCase(Locale.ROOT);
+        for (String name : names) {
+            if (name.toLowerCase(Locale.ROOT).startsWith(typed)) {
+                builder.suggest(name);
+            }
+        }
+        return builder.buildFuture();
     }
 
     private static ContainerLevelAccess here(Player player) {
@@ -396,7 +436,8 @@ public class FoundationEssentials implements ModInitializer {
         }
         remove(root, name);
         ArgumentBuilder<CommandSourceStack, ?> builder = old.createBuilder();
-        builder.requires(source -> true);
+        builder.requires(PermissionPredicates.require(
+                Identifier.fromNamespaceAndPath("foundation-essentials", "unlocked"), true));
         CommandNode<CommandSourceStack> copy = builder.build();
         old.getChildren().forEach(copy::addChild);
         root.addChild(copy);
@@ -424,11 +465,12 @@ public class FoundationEssentials implements ModInitializer {
         return copy;
     }
 
-    private static <T> SuggestionProvider<CommandSourceStack> shortNames(ResourceKey<? extends Registry<T>> registry) {
-        return (context, builder) -> SharedSuggestionProvider.suggest(
-                context.getSource().registryAccess().lookupOrThrow(registry).listElementIds()
-                        .map(key -> shortName(key.identifier())),
-                builder);
+    private static <T> com.mojang.brigadier.suggestion.SuggestionProvider<CommandSourceStack> shortNames(
+            ResourceKey<? extends Registry<T>> registry) {
+        return SuggestionProviders.serverOnly((MinecraftServer server,
+                CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) ->
+                suggest(server.registryAccess().lookupOrThrow(registry).listElementIds()
+                        .map(key -> shortName(key.identifier())).toList(), builder));
     }
 
     /** Drops the "minecraft:" prefix. Names from other mods keep theirs. */
@@ -520,9 +562,10 @@ public class FoundationEssentials implements ModInitializer {
         }
     }
 
-    private static SuggestionProvider<CommandSourceStack> homeNames() {
-        return (context, builder) -> SharedSuggestionProvider.suggest(
-                loadHomes(context.getSource().getServer()).stringPropertyNames(), builder);
+    private static com.mojang.brigadier.suggestion.SuggestionProvider<CommandSourceStack> homeNames() {
+        return SuggestionProviders.serverOnly((MinecraftServer server,
+                CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) ->
+                suggest(loadHomes(server).stringPropertyNames(), builder));
     }
 
     private void setHome(ServerPlayer player, CommandContext<CommandSourceStack> context, String name) {
@@ -649,9 +692,12 @@ public class FoundationEssentials implements ModInitializer {
         reply(context, "Gave " + amount + " x " + sample.getHoverName().getString());
     }
 
-    @SuppressWarnings("unchecked")
     private void potion(ServerPlayer player, CommandContext<CommandSourceStack> context, int seconds, int level) {
-        Holder<MobEffect> effect = (Holder<MobEffect>) context.getArgument("effect", Holder.class);
+        Holder<MobEffect> effect = find(context, Registries.MOB_EFFECT, StringArgument.getString(context, "effect"));
+        if (effect == null) {
+            context.getSource().sendFailure(Component.literal("Unknown effect."));
+            return;
+        }
         ItemStack held = player.getMainHandItem();
         boolean editable = held.is(Items.POTION) || held.is(Items.SPLASH_POTION)
                 || held.is(Items.LINGERING_POTION) || held.is(Items.TIPPED_ARROW);
@@ -670,7 +716,12 @@ public class FoundationEssentials implements ModInitializer {
         if (hit instanceof BlockHitResult blockHit && hit.getType() == HitResult.Type.BLOCK) {
             BlockPos pos = blockHit.getBlockPos();
             if (player.level().getBlockEntity(pos) instanceof SpawnerBlockEntity spawner) {
-                EntityType<?> type = (EntityType<?>) context.getArgument("mob", Holder.class).value();
+                Holder<EntityType<?>> mob = find(context, Registries.ENTITY_TYPE, StringArgument.getString(context, "mob"));
+                if (mob == null) {
+                    context.getSource().sendFailure(Component.literal("Unknown mob."));
+                    return;
+                }
+                EntityType<?> type = mob.value();
                 spawner.setEntityId(type, player.getRandom());
                 spawner.setChanged();
                 BlockState state = player.level().getBlockState(pos);
@@ -841,17 +892,14 @@ public class FoundationEssentials implements ModInitializer {
     }
 
     /** Suggests every enchantment's full name and every nickname. */
-    private static SuggestionProvider<CommandSourceStack> enchantmentNames() {
-        return (context, builder) -> {
-            String typed = builder.getRemaining();
-            // After "<name> " there is nothing left to suggest but a level.
-            if (typed.contains(" ")) {
-                return builder.buildFuture();
-            }
+    private static com.mojang.brigadier.suggestion.SuggestionProvider<CommandSourceStack> enchantmentNames() {
+        return SuggestionProviders.serverOnly((MinecraftServer server,
+                CommandContext<? extends SuggestionContext> context, SuggestionsBuilder builder) -> {
             Set<String> names = new java.util.TreeSet<>(ALIASES.keySet());
-            enchantments(context).forEach(e -> names.add(shortName(e.key().identifier())));
-            return SharedSuggestionProvider.suggest(names, builder);
-        };
+            server.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).listElements()
+                    .forEach(e -> names.add(shortName(e.key().identifier())));
+            return suggest(names, builder);
+        });
     }
 
     /** Nicknames on the right all mean the enchantment on the left. */
@@ -916,7 +964,15 @@ public class FoundationEssentials implements ModInitializer {
             return;
         }
         // The last word is the level if it is a number; everything before it is the name.
-        String name = StringArgumentType.getString(context, "enchantment").trim();
+        StringBuilder words = new StringBuilder();
+        for (int i = 1; i <= 5; i++) {
+            try {
+                words.append(words.length() > 0 ? " " : "").append(StringArgument.getString(context, "w" + i));
+            } catch (IllegalArgumentException e) {
+                break;
+            }
+        }
+        String name = words.toString().trim();
         int level = 1;
         int space = name.lastIndexOf(' ');
         if (space > 0 && name.substring(space + 1).matches("[0-9]+")) {
