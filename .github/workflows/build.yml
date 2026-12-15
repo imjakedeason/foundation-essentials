@@ -13,7 +13,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '9.8.2'
-      - run: gradle build
+      - run: gradle --init-script .github/ci-mirror.init.gradle build
       - uses: actions/upload-artifact@v7
         with:
           name: foundation-essentials
