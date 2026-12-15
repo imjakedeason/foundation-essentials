@@ -27,6 +27,22 @@ jobs:
         with:
           gradle-version: '9.8.2'
 
+      - name: Verify tag matches project version
+        shell: bash
+        run: |
+          PROJECT_VERSION="$(sed -n 's/^version=//p' gradle.properties | head -n 1)"
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+
+          if [ -z "$PROJECT_VERSION" ]; then
+            echo "::error::Could not find version in gradle.properties"
+            exit 1
+          fi
+
+          if [ "$TAG_VERSION" != "$PROJECT_VERSION" ]; then
+            echo "::error::Tag version ($TAG_VERSION) does not match gradle.properties ($PROJECT_VERSION)"
+            exit 1
+          fi
+
       - name: Build
         run: gradle clean build
 
@@ -59,18 +75,16 @@ jobs:
           java-version: '25'
           distribution: microsoft
 
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '9.8.2'
+
       - name: Download release JAR
         uses: actions/download-artifact@v7
         with:
           name: foundation-essentials-release
           path: build/libs
-
-      - name: Resolve release version
-        id: version
-        shell: bash
-        run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Publish release
         uses: Kira-NT/mc-publish@v3
@@ -80,12 +94,10 @@ jobs:
           modrinth-id: ${{ vars.MODRINTH_PROJECT_ID }}
 
           files: build/libs/*.jar
-          name: Foundation: Essentials ${{ steps.version.outputs.version }}
-          version: ${{ steps.version.outputs.version }}
+          name: Foundation: Essentials ${{ github.ref_name }}
+          version: ${{ github.ref_name }}
           version-type: release
-
-          changelog: |
-            See the commit history for changes in this release.
+          changelog-file: CHANGELOG.md
 
           loaders: |
             fabric
