@@ -187,28 +187,6 @@ You can type any of these, or the full name, in `/enchant`. Spaces, underscores 
 
 ---
 
-## Changelog
-
-### 1.0.3
-
-- The mod's author is now listed as imjakedeason
-- The README and mod description were rewritten, and no longer depend on a specific Minecraft version
-- Release files now include the Minecraft version in their name
-
-### 1.0.0 — first release
-
-- Portable stations: `/anvil`, `/workbench`, `/grindstone`, `/loom`, `/cartography`, `/smithing`, `/stonecutter`, `/enderchest` and `/disposal`
-- Items: `/give` (full stack by default), `/item`, `/repair`, `/enchant` (with a list of what fits the held item), `/potion`, `/hat`, `/more` and `/spawner`
-- Player: `/heal`, `/feed`, `/god`, `/nightvision`, `/fly`, `/speed`, `/exp` and the game mode shortcuts `/gms`, `/gmc`, `/gma` and `/gmsp`
-- Travel: `/top`, `/thru`, `/jump`, `/spawn`, `/sethome`, `/home`, `/delhome` and `/back`
-- Weather and time: `/sun`, `/rain`, `/thunder`, `/day`, `/noon`, `/night` and `/midnight`
-- Vanilla `/effect`, `/time` and `/weather` usable with cheats off
-- No `minecraft:` in dropdowns, suggestions or typed names
-- Short names for every enchantment, in the dropdown and when typed
-- Coloured, one-line enchantment list for the held item
-
----
-
 ## Inspiration
 
 Foundation: Essentials is an original mod, inspired by the need for an EssentialsX-style toolkit in singleplayer. These projects show what that kind of toolkit can look like on servers, and are worth a look:
