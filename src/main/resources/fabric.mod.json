@@ -4,17 +4,24 @@
   "version": "${version}",
   "name": "Foundation: Essentials",
   "icon": "assets/foundation-essentials/icon.png",
-  "description": "Vanilla singleplayer enhancements and quality-of-life features.",
-  "authors": ["Foundation"],
+  "description": "Essential commands for singleplayer: portable crafting stations, homes, flight, instant repair and enchanting, weather and time shortcuts, and more.",
+  "authors": [
+    "imjakedeason"
+  ],
   "license": "MIT",
   "environment": "*",
   "entrypoints": {
-    "main": ["foundation.essentials.FoundationEssentials"]
+    "main": [
+      "foundation.essentials.FoundationEssentials"
+    ]
   },
   "depends": {
     "fabricloader": ">=0.20.1",
     "minecraft": "~26.3",
     "java": ">=25",
     "fabric-api": "*"
+  },
+  "contact": {
+    "sources": "https://github.com/imjakedeason/foundation-essentials"
   }
 }

@@ -1,18 +1,16 @@
 # Foundation: Essentials
 
-**Cheat-style quality-of-life commands for singleplayer Minecraft (Fabric).**
-
-Version 1.0.0 · Minecraft 26.3 · Fabric Loader 0.20.1+ · Fabric API for 26.3 · Java 25
+**Essential commands for singleplayer Minecraft (Fabric).**
 
 ---
 
 ## What it is
 
-Foundation: Essentials is a Fabric mod that brings the most useful commands from the EssentialsX server plugin to singleplayer worlds, plus a few of our own. It is built for one player, so there are no permissions, ranks, teleport requests or economy.
+Foundation: Essentials is a Fabric mod that gives singleplayer worlds the everyday toolkit that servers take for granted: portable crafting stations, homes, flight, instant repairs and enchanting, weather and time shortcuts, and more. It is made for one player, so there are no permissions, ranks, teleport requests or economy to set up.
 
 ## Why it exists
 
-EssentialsX is a server plugin, so it can't run in singleplayer, and the Fabric ports we found were built for servers. We wanted the useful parts without the multiplayer extras, and we wanted commands that are quicker to type than vanilla's, such as `haste` instead of `minecraft:haste`.
+Tools like EssentialsX have made life easier on servers for years, but singleplayer players are left with vanilla commands that are long to type, need cheats turned on and put `minecraft:` in front of everything. Foundation: Essentials was created to fill that gap: short, friendly commands that work in any world, with no server involved.
 
 ## Key points
 
@@ -25,12 +23,13 @@ EssentialsX is a server plugin, so it can't run in singleplayer, and the Fabric 
 
 ## Installation
 
-1. Install [Fabric Loader](https://fabricmc.net/use/) for Minecraft **26.3**.
-2. Put these in your `mods` folder:
-   - `foundation-essentials-1.0.0.jar`
-   - [Fabric API](https://modrinth.com/mod/fabric-api) for 26.3
-3. Start the game with the Fabric profile.
-4. **Never keep two versions of Foundation: Essentials in `mods`.** The game won't start with both.
+1. Install [Fabric Loader](https://fabricmc.net/use/) for the Minecraft version you play.
+2. Download the Foundation: Essentials file made for **that same Minecraft version**. The Minecraft version is part of the file name.
+3. Download [Fabric API](https://modrinth.com/mod/fabric-api) for the same Minecraft version.
+4. Put both files in your `mods` folder and start the game with the Fabric profile.
+5. **Never keep two versions of Foundation: Essentials in `mods`.** The game won't start with both.
+
+**About Minecraft versions:** Minecraft changes how commands work from time to time, so each release of the mod is built for one Minecraft version. Always pick the file that matches yours. The supported versions are listed on the download page.
 
 ---
 
@@ -190,6 +189,12 @@ You can type any of these, or the full name, in `/enchant`. Spaces, underscores 
 
 ## Changelog
 
+### 1.0.3
+
+- The mod's author is now listed as imjakedeason
+- The README and mod description were rewritten, and no longer depend on a specific Minecraft version
+- Release files now include the Minecraft version in their name
+
 ### 1.0.0 — first release
 
 - Portable stations: `/anvil`, `/workbench`, `/grindstone`, `/loom`, `/cartography`, `/smithing`, `/stonecutter`, `/enderchest` and `/disposal`
@@ -204,15 +209,19 @@ You can type any of these, or the full name, in `/enchant`. Spaces, underscores 
 
 ---
 
-## Planned
+## Inspiration
 
-- **A port to Minecraft 26.4.** That version changed how commands are written, so it needs a careful port and fresh testing.
-- Possibly a full stack by default for `/item` as well, to match `/give`.
+Foundation: Essentials is an original mod, inspired by the need for an EssentialsX-style toolkit in singleplayer. These projects show what that kind of toolkit can look like on servers, and are worth a look:
 
-Ideas that haven't been added: more portable stations, kits and extra teleport shortcuts.
+- [EssentialsX](https://essentialsx.net/), the best-known command plugin for servers
+- [CMI](https://www.zrips.net/cmi/), an all-in-one server plugin
+- [Fabric Essentials](https://modrinth.com/project/melius-essentials), commands for Fabric servers
+- [Essential Commands](https://modrinth.com/mod/essential-commands), a Fabric command mod
+
+Foundation: Essentials is not affiliated with any of them.
 
 ---
 
 ## Credits
 
-Part of the **Foundation** project family. Built together in conversation with Claude. Inspired by [EssentialsX](https://essentialsx.net/), which it is not affiliated with.
+Created by **imjakedeason**. Released under the MIT license.
