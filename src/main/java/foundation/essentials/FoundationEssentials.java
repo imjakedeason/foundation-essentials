@@ -363,8 +363,8 @@ public class FoundationEssentials implements ModInitializer {
         return 1;
     }
 
-    private static IntegerArgument number(int min, int max) {
-        return new IntegerArgument(MinMaxBounds.Bounds.between(min, max));
+    private static com.mojang.brigadier.arguments.ArgumentType<Integer> number(int min, int max) {
+        return new IntegerArgument(MinMaxBounds.Bounds.between(min, max)).toBrigadier();
     }
 
     /** /enchant takes up to five words: a name (which may contain spaces) and an optional level. */
@@ -388,7 +388,7 @@ public class FoundationEssentials implements ModInitializer {
     private static <T> Holder.Reference<T> find(CommandContext<CommandSourceStack> context,
             ResourceKey<? extends Registry<T>> registry, String typed) {
         String wanted = simplify(typed);
-        return context.getSource().registryAccess().lookupOrThrow(registry).listElements()
+        return context.getSource().getServer().registryAccess().lookupOrThrow(registry).listElements()
                 .filter(entry -> simplify(shortName(entry.key().identifier())).equals(wanted))
                 .findFirst().orElse(null);
     }
@@ -883,7 +883,7 @@ public class FoundationEssentials implements ModInitializer {
     }
 
     private static Stream<Holder.Reference<Enchantment>> enchantments(CommandContext<CommandSourceStack> context) {
-        return context.getSource().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).listElements();
+        return context.getSource().getServer().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).listElements();
     }
 
     /** Lower case without spaces or underscores, so "Silk_Touch" and "silktouch" match. */
